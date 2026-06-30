@@ -34,7 +34,7 @@ The schema is a foundation for a private, authenticated dashboard. It is not a f
 - This file uses `create policy` statements, so it is best applied once to a fresh project. For iterative production work, convert it into timestamped migrations.
 - The sync script can write with the service role key. Keep `SUPABASE_SERVICE_ROLE_KEY` only in `.env.local` or a private server environment.
 - Synced note bodies may contain private information. Do not expose cloud mode without Auth and verified RLS.
-- Rows synced with a null `user_id` will not be visible through normal authenticated RLS queries. Set `SRITHANOS_SUPABASE_USER_ID` before real sync.
+- Sync apply now requires `SRITHANOS_SUPABASE_USER_ID` so rows are owned by Srithan's Auth user before writes happen.
 - A real login/session flow still needs to be completed before hosted mode is useful.
 - Supabase advisors have not been run because the schema was not applied.
 

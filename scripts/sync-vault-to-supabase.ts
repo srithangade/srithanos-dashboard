@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createSupabaseServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/server";
+import { getApplyUserIdBlockReason, normalizeSupabaseUserId } from "@/lib/supabase/syncSafety";
 import { clients, leads, projects, proof } from "@/lib/vault/queries";
 import { readVault } from "@/lib/vault/readVault";
 import type { Note } from "@/lib/vault/types";
@@ -161,7 +162,7 @@ async function upsert(table: string, rows: Record<string, unknown>[], apply: boo
 async function main() {
   loadLocalEnv();
   const apply = process.argv.includes("--apply");
-  const userId = process.env.SRITHANOS_SUPABASE_USER_ID ?? null;
+  const userId = normalizeSupabaseUserId(process.env.SRITHANOS_SUPABASE_USER_ID);
 
   if (!process.env.OBSIDIAN_VAULT_PATH) {
     console.log("OBSIDIAN_VAULT_PATH is required. Add it to .env.local before syncing.");
@@ -171,8 +172,15 @@ async function main() {
   if (!isSupabaseServiceConfigured()) {
     console.log("Supabase sync is not configured.");
     console.log("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.");
-    console.log("Dry run exited without writing.");
+    console.log(apply ? "Apply exited without writing." : "Dry run exited without writing.");
     process.exit(0);
+  }
+
+  const applyBlockReason = getApplyUserIdBlockReason(apply, userId);
+  if (applyBlockReason) {
+    console.log(applyBlockReason);
+    console.log("Create or confirm Srithan's Supabase Auth user, then set the UUID in .env.local.");
+    process.exit(1);
   }
 
   const data = await readVault();

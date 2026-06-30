@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createSupabaseServerClient, createSupabaseServiceClient, isSupabaseConfigured, isSupabaseServiceConfigured } from "@/lib/supabase/server";
+import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { actionQueue, clients, college, leads, noteByPath, outreachItems, projects, proof, systemHealth } from "@/lib/vault/queries";
 import type { DashboardDataSource } from "./types";
 import type { Note, VaultData } from "@/lib/vault/types";
@@ -48,7 +48,7 @@ async function readSupabaseData(): Promise<VaultData> {
   }
 
   try {
-    const supabase = isSupabaseServiceConfigured() ? createSupabaseServiceClient() : createSupabaseServerClient();
+    const supabase = createSupabaseServerClient();
     const { data, error } = await supabase.from("notes").select("*").eq("is_active", true).eq("is_quarantined", false).eq("is_review", false).order("file_path");
     if (error) return setupData(`Supabase read failed: ${error.message}`);
     return {

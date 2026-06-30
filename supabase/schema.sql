@@ -134,6 +134,16 @@ create table if not exists public.audit_logs (
   created_at timestamptz default now()
 );
 
+create index if not exists notes_user_id_idx on public.notes(user_id);
+create index if not exists notes_visible_user_id_idx on public.notes(user_id, is_active, is_quarantined, is_review, file_path);
+create index if not exists clients_user_id_idx on public.clients(user_id);
+create index if not exists leads_user_id_idx on public.leads(user_id);
+create index if not exists projects_user_id_idx on public.projects(user_id);
+create index if not exists evidence_user_id_idx on public.evidence(user_id);
+create index if not exists action_approvals_user_id_idx on public.action_approvals(user_id);
+create index if not exists agent_runs_user_id_idx on public.agent_runs(user_id);
+create index if not exists audit_logs_user_id_idx on public.audit_logs(user_id);
+
 alter table public.profiles enable row level security;
 alter table public.notes enable row level security;
 alter table public.clients enable row level security;

@@ -152,10 +152,14 @@ See:
 - `docs/CLOUD_PLAN.md`
 - `docs/AUTH_PLAN.md`
 - `docs/HOSTING_CHECKLIST.md`
+- `docs/ENV_SETUP.md`
 - `docs/GITHUB_SETUP.md`
 - `docs/SUPABASE_SETUP.md`
 - `docs/SUPABASE_SCHEMA_REVIEW.md`
 - `docs/SUPABASE_AUTH_RLS_VERIFICATION.md`
+- `docs/SUPABASE_AUTH_USER_CHECKLIST.md`
+- `docs/SCHEMA_APPLY_RUNBOOK.md`
+- `docs/RLS_TEST_PLAN.md`
 - `docs/NEXT_MANUAL_STEPS.md`
 - `docs/AGENTIC_OS_PLAN.md`
 - `docs/APPROVAL_SYSTEM.md`
