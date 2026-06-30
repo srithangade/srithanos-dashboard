@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { SetupState } from "@/components/SetupState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getConfiguredDataSourceKind } from "@/lib/data/getDataSource";
-import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createSupabaseAuthServerClient, getCurrentSupabaseUser, isSupabaseAuthConfigured } from "@/lib/supabase/authServer";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +14,24 @@ export default async function ApprovalQueuePage() {
   let setupMessage: string | null = null;
 
   if (source === "supabase") {
-    if (!isSupabaseConfigured()) {
+    if (!isSupabaseAuthConfigured()) {
       setupMessage = "Supabase mode is selected, but Supabase env vars are missing.";
     } else {
-      const supabase = createSupabaseServerClient();
-      const { data, error } = await supabase.from("action_approvals").select("*").eq("status", "pending").order("created_at", { ascending: false }).limit(25);
-      if (error) setupMessage = `Approval queue read failed: ${error.message}`;
-      approvals = data ?? [];
+      const user = await getCurrentSupabaseUser();
+      if (!user.user) {
+        setupMessage = "Login is required before the cloud approval queue can be read.";
+      } else {
+        const supabase = await createSupabaseAuthServerClient();
+        const { data, error } = await supabase
+          .from("action_approvals")
+          .select("*")
+          .eq("user_id", user.user.id)
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(25);
+        if (error) setupMessage = `Approval queue read failed: ${error.message}`;
+        approvals = data ?? [];
+      }
     }
   }
 
@@ -45,7 +56,7 @@ export default async function ApprovalQueuePage() {
         ) : (
           <Card>
             <CardContent className="p-6 text-sm leading-6 text-muted-foreground">
-              {source === "local-vault" ? "Approval queue is empty in local mode. Supabase-backed approvals come later." : "No pending approvals found."}
+              {source === "local-vault" ? "Approval queue is empty in local mode. Supabase-backed approvals come after cloud login and data sync." : "No pending approvals found."}
             </CardContent>
           </Card>
         )}

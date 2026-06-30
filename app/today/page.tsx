@@ -32,7 +32,7 @@ export default async function TodayPage() {
       </section>
 
       <section className="mt-8">
-        <PageHeader title="Start Here" />
+        <PageHeader title="What should I do now?" />
         <div className="grid gap-4 lg:grid-cols-2">
           {morning ? <FriendlyCard label="First action" title="Morning Action Plan" summary={noteSummary(morning)} nextAction={firstAction(morning)} href={`/note/${morning.path}`} obsidianUri={toObsidianUri(data.config.vaultName, morning.path)} /> : null}
           {mainBuild ? <FriendlyCard label="Build action" title={mainBuild.title} summary={noteSummary(mainBuild)} nextAction={firstAction(mainBuild)} href={`/note/${mainBuild.path}`} obsidianUri={toObsidianUri(data.config.vaultName, mainBuild.path)} /> : null}

@@ -33,6 +33,7 @@ export default async function HomePage() {
 
       {nextSource ? (
         <div className="mb-8">
+          <PageHeader title="What should I do now?" />
           <FriendlyCard
             label="Next best action"
             title={firstAction(nextSource)}

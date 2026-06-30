@@ -29,7 +29,7 @@ export default async function SystemPage() {
       </section>
 
       <section className="mt-8">
-        <PageHeader title="Vault connection" />
+        <PageHeader title="Cloud setup" />
         <Card>
           <CardContent className="space-y-2 p-5 text-sm">
             <p><span className="font-medium">Path:</span> {data.config.vaultPath}</p>
@@ -40,7 +40,7 @@ export default async function SystemPage() {
       </section>
 
       <section className="mt-8">
-        <PageHeader title="Trust reset" />
+        <PageHeader title="Data safety" />
         <Card className="border-emerald-200 bg-emerald-50">
           <CardContent className="flex items-start gap-3 p-5 text-sm leading-6 text-emerald-950">
             <CheckCircle2 className="mt-0.5 h-5 w-5" />
@@ -63,7 +63,7 @@ export default async function SystemPage() {
       </section>
 
       <section className="mt-8">
-        <PageHeader title="Developer diagnostics" />
+        <PageHeader title="Developer details" />
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Parse errors</CardTitle></CardHeader>

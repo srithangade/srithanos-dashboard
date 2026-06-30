@@ -14,6 +14,7 @@
     "sync:vault:apply": "tsx --conditions=react-server scripts/sync-vault-to-supabase.ts --apply"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^0.468.0",

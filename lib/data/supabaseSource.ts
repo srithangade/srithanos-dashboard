@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createSupabaseAuthServerClient, getCurrentSupabaseUser, isSupabaseAuthConfigured } from "@/lib/supabase/authServer";
 import { actionQueue, clients, college, leads, noteByPath, outreachItems, projects, proof, systemHealth } from "@/lib/vault/queries";
 import type { DashboardDataSource } from "./types";
 import type { Note, VaultData } from "@/lib/vault/types";
@@ -43,13 +43,22 @@ function rowToNote(row: Record<string, unknown>): Note {
 }
 
 async function readSupabaseData(): Promise<VaultData> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseAuthConfigured()) {
     return setupData("Supabase mode is selected, but NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not configured.");
   }
 
   try {
-    const supabase = createSupabaseServerClient();
-    const { data, error } = await supabase.from("notes").select("*").eq("is_active", true).eq("is_quarantined", false).eq("is_review", false).order("file_path");
+    const user = await getCurrentSupabaseUser();
+    if (!user.user) return setupData("Login is required before SrithanOS can read cloud notes.");
+    const supabase = await createSupabaseAuthServerClient();
+    const { data, error } = await supabase
+      .from("notes")
+      .select("*")
+      .eq("user_id", user.user.id)
+      .eq("is_active", true)
+      .eq("is_quarantined", false)
+      .eq("is_review", false)
+      .order("file_path");
     if (error) return setupData(`Supabase read failed: ${error.message}`);
     return {
       config: {
