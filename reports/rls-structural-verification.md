@@ -24,4 +24,4 @@ Structural verification passed.
 
 ## Notes
 
-The structural checks are not a substitute for the temporary two-user behavior test. That behavior test is blocked until `.env.local` has valid Supabase anon and service role keys.
+The structural checks are not a substitute for the temporary two-user behavior test. The behavior test now passes in `reports/rls-behavior-test.md`.

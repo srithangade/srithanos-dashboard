@@ -12,7 +12,10 @@ type TableClient = {
     insert: (row: Record<string, unknown>) => { select: (columns: string) => { single: () => Promise<{ data: unknown; error: Error | null }> } };
     select: (columns: string) => { eq: (column: string, value: string) => Promise<{ data: unknown[]; error: Error | null }> };
     update: (row: Record<string, unknown>) => { eq: (column: string, value: string) => { select: (columns: string) => Promise<{ data: unknown[]; error: Error | null }> } };
-    delete: () => { eq: (column: string, value: string) => Promise<{ data?: unknown[] | null; error: Error | null }>; in: (column: string, values: string[]) => Promise<{ data?: unknown[] | null; error: Error | null }> };
+    delete: () => {
+      eq: (column: string, value: string) => { select: (columns: string) => Promise<{ data: unknown[] | null; error: Error | null }> };
+      in: (column: string, values: string[]) => Promise<{ data?: unknown[] | null; error: Error | null }>;
+    };
   };
 };
 
@@ -95,6 +98,9 @@ async function main() {
   let userB: string | undefined;
   const noteA = `rls-test-note-a-${stamp}`;
   const noteB = `rls-test-note-b-${stamp}`;
+  const auditId = crypto.randomUUID();
+  const cleanupIssues: string[] = [];
+  let testError: unknown;
 
   try {
     const createdA = await admin.auth.admin.createUser({ email: emailA, password: passwordA, email_confirm: true });
@@ -133,20 +139,53 @@ async function main() {
     if (updateA.data.length !== 0 || updateB.data.length !== 0) throw new Error("Cross-user update isolation failed.");
     results.push("cross-user updates blocked");
 
-    const auditDelete = await dbA.from("audit_logs").delete().eq("id", crypto.randomUUID());
-    if (!auditDelete.error) throw new Error("Audit log delete unexpectedly succeeded.");
-    results.push("audit log delete blocked");
+    const auditInsert = await dbA.from("audit_logs").insert({
+      id: auditId,
+      user_id: userA,
+      event_type: "rls-test",
+      description: "Temporary audit row for RLS delete verification",
+      metadata: { source: "rls-test" },
+    }).select("id").single();
+    if (auditInsert.error) throw auditInsert.error;
 
-    fs.writeFileSync(reportPath, `# RLS Behavior Test\n\nResult: passed\n\n${results.map((item) => `- ${item}`).join("\n")}\n\nTemporary rows/users cleaned up with service role where supported.\n`, "utf8");
-    console.log("RLS behavior test passed.");
-    console.log(`Report written to ${reportPath}`);
+    const auditDelete = await dbA.from("audit_logs").delete().eq("id", auditId).select("id");
+    if (!auditDelete.error && (auditDelete.data ?? []).length !== 0) {
+      throw new Error("Audit log delete unexpectedly returned deleted rows.");
+    }
+    const auditStillVisible = await dbA.from("audit_logs").select("id").eq("id", auditId);
+    if (auditStillVisible.error) throw auditStillVisible.error;
+    if (auditStillVisible.data.length !== 1) throw new Error("Audit log row was removed by a normal authenticated client.");
+    results.push("audit log delete blocked");
+  } catch (error) {
+    testError = error;
   } finally {
-    await adminDb.from("notes").delete().in("id", [noteA, noteB]);
-    if (userA) await admin.auth.admin.deleteUser(userA);
-    if (userB) await admin.auth.admin.deleteUser(userB);
+    const noteCleanup = await adminDb.from("notes").delete().in("id", [noteA, noteB]);
+    if (noteCleanup.error) cleanupIssues.push("temporary notes cleanup failed");
+    if (userA) {
+      const deletedA = await admin.auth.admin.deleteUser(userA);
+      if (deletedA.error) cleanupIssues.push("temporary user A cleanup failed");
+    }
+    if (userB) {
+      const deletedB = await admin.auth.admin.deleteUser(userB);
+      if (deletedB.error) cleanupIssues.push("temporary user B cleanup failed");
+    }
     await anonA.auth.signOut();
     await anonB.auth.signOut();
   }
+
+  if (testError || cleanupIssues.length > 0) {
+    const issue = testError instanceof Error ? testError.message : testError ? "RLS behavior assertion failed." : cleanupIssues.join("; ");
+    fs.writeFileSync(
+      reportPath,
+      `# RLS Behavior Test\n\nResult: failed\n\nCompleted checks:\n${results.map((item) => `- ${item}`).join("\n") || "- none"}\n\nIssues:\n- ${issue}\n${cleanupIssues.map((item) => `- ${item}`).join("\n")}\n`,
+      "utf8",
+    );
+    throw testError instanceof Error ? testError : new Error(issue);
+  }
+
+  fs.writeFileSync(reportPath, `# RLS Behavior Test\n\nResult: passed\n\n${results.map((item) => `- ${item}`).join("\n")}\n\nTemporary rows/users cleaned up with service role where supported. The temporary audit log row is tied to the temporary user and is removed by auth-user cascade cleanup.\n`, "utf8");
+  console.log("RLS behavior test passed.");
+  console.log(`Report written to ${reportPath}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

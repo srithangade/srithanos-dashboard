@@ -45,6 +45,16 @@ function looksLikeJwt(value: string | undefined) {
   return (value as string).split(".").length === 3;
 }
 
+function looksLikeAnonKey(value: string | undefined) {
+  if (!present(value)) return false;
+  return looksLikeJwt(value) || (value as string).startsWith("sb_publishable_");
+}
+
+function looksLikeServiceRoleKey(value: string | undefined) {
+  if (!present(value)) return false;
+  return looksLikeJwt(value) || (value as string).startsWith("sb_secret_");
+}
+
 function check(label: string, value: string | undefined, validate: (value: string | undefined) => boolean): SupabaseEnvCheck {
   const hasValue = present(value);
   const valid = hasValue && validate(value);
@@ -58,8 +68,8 @@ function check(label: string, value: string | undefined, validate: (value: strin
 export function summarizeSupabaseEnv(input: SupabaseEnvInput): SupabaseEnvSummary {
   const authEmail = check("Auth email", input.authEmail, (value) => Boolean(value?.includes("@")));
   const url = check("Supabase URL", input.url, isExpectedSupabaseUrl);
-  const anonKey = check("Anon key", input.anonKey, looksLikeJwt);
-  const serviceRoleKey = check("Service role key", input.serviceRoleKey, looksLikeJwt);
+  const anonKey = check("Anon key", input.anonKey, looksLikeAnonKey);
+  const serviceRoleKey = check("Service role key", input.serviceRoleKey, looksLikeServiceRoleKey);
   const userId = check("Supabase user ID", input.userId, (value) => Boolean(value?.trim()));
   const readyForAuthAdmin = authEmail.valid && url.valid && serviceRoleKey.valid;
   const readyForSupabaseLogin = url.valid && anonKey.valid;

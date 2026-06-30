@@ -1,39 +1,38 @@
 # Phase 2 Manual Steps
 
-The local `.env.local` file is still missing required Supabase keys, and the values pasted into chat appeared duplicated or malformed. I did not copy malformed secret strings into shell commands or commit history.
+Supabase env validation, Auth user creation, RLS behavior testing, sync dry-run, and smoke testing now pass. No secret values were printed or committed.
 
 ## Must do now
 
-1. Open the local file `.env.local`.
-2. Set these values with one clean value each:
-
-```env
-SRITHANOS_AUTH_EMAIL="srithan.gade@gmail.com"
-NEXT_PUBLIC_SUPABASE_URL="https://tfuwldozmyflrskvtawu.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="paste one clean anon/publishable key"
-SUPABASE_SERVICE_ROLE_KEY="paste one clean service role key"
-SRITHANOS_SUPABASE_USER_ID=""
-```
-
-3. Run:
+1. Complete the real browser login test:
 
 ```powershell
-npm.cmd run supabase:ensure-user
+$env:SRITHANOS_DATA_SOURCE="supabase"
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3010
 ```
 
-This will create or find the Auth user and write `SRITHANOS_SUPABASE_USER_ID` to `.env.local`.
+Open `http://127.0.0.1:3010/login`, request the login link for the configured Auth email, and finish the login from the email inbox.
 
-## Should do next
+2. After login, open:
 
-Run:
-
-```powershell
-npm.cmd run test:rls
-npm.cmd run sync:vault:dry
+```text
+http://127.0.0.1:3010/cloud
+http://127.0.0.1:3010/assistant/approvals
+http://127.0.0.1:3010/system
 ```
 
-Do not run `npm run sync:vault:apply`.
+Confirm the pages load under the authenticated session.
 
-## Later
+## Safe next step
 
-After Auth user creation and RLS behavior testing, rotate the service role key in Supabase if you consider the pasted chat copy exposed. Put only the rotated key in `.env.local`.
+The dry-run says it is safe to consider `sync:vault:apply`, but it must not be run unless Srithan explicitly approves that exact command.
+
+## Still do not do yet
+
+- Do not run `npm run sync:vault:apply` without explicit approval.
+- Do not deploy.
+- Do not merge PR #11.
+- Do not connect OpenAI.
+- Do not connect Gmail.
+- Do not connect Calendar.
+- Do not restore `_Quarantine` or `_Review`.

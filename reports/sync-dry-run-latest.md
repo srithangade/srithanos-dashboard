@@ -1,6 +1,6 @@
 # SrithanOS Sync Dry Run
 
-Generated: 2026-06-30T20:10:13.917Z
+Generated: 2026-06-30T20:57:22.949Z
 Mode: dry-run
 
 ## Counts
@@ -18,10 +18,9 @@ Mode: dry-run
 ## Safety
 
 - Dry run only. No rows were written.
-- Safe to apply: no
+- Safe to apply: yes
 - No _Quarantine or _Review paths are in the sync plan.
-- Apply blockers: SRITHANOS_SUPABASE_USER_ID is missing ; Supabase service env is missing
-- Supabase service env is missing. Apply mode would be blocked.
+- Apply blockers: none detected by the dry-run checks.
 
 ## Parse Errors
 

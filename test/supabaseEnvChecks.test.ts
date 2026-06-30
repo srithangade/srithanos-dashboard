@@ -32,4 +32,20 @@ describe("Supabase env checks", () => {
     expect(summary.readyForSupabaseLogin).toBe(false);
     expect(summary.readyForSyncApply).toBe(false);
   });
+
+  it("accepts current Supabase publishable and secret key formats", () => {
+    const summary = validateEnsureUserEnv({
+      SRITHANOS_AUTH_EMAIL: "srithan.gade@gmail.com",
+      NEXT_PUBLIC_SUPABASE_URL: "https://tfuwldozmyflrskvtawu.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_example",
+      SUPABASE_SERVICE_ROLE_KEY: "sb_secret_example",
+      SRITHANOS_SUPABASE_USER_ID: "00000000-0000-0000-0000-000000000000",
+    });
+
+    expect(summary.anonKey.valid).toBe(true);
+    expect(summary.serviceRoleKey.valid).toBe(true);
+    expect(summary.readyForAuthAdmin).toBe(true);
+    expect(summary.readyForSupabaseLogin).toBe(true);
+    expect(summary.readyForSyncApply).toBe(true);
+  });
 });
