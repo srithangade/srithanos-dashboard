@@ -84,9 +84,9 @@ Do not print UUID unless safe. Do not print secrets.
 
 ## GitHub result
 - branch: `phase-1-cloud-auth-agent-foundation`
-- commit: pending
-- pushed: pending
-- PR updated: pending
+- commit: `6437b2b4c44fe81af80ab54ef4bcc9ca8e308b08`
+- pushed: yes
+- PR updated: yes
 - PR URL: https://github.com/srithangade/srithanos-dashboard/pull/11
 
 ## Manual steps Srithan must do now
