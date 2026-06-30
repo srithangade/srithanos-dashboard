@@ -6,13 +6,15 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getVaultData } from "@/lib/data/getDataSource";
 import { buildRuleBasedAnswers } from "@/lib/assistant/ruleAnswers";
+import { getCloudStatus } from "@/lib/cloud/status";
 
 export const dynamic = "force-dynamic";
 
 export default async function AssistantPage() {
   const data = await getVaultData();
   if (!data.config.isConfigured) return <SetupState message={data.config.setupMessage} />;
-  const answers = buildRuleBasedAnswers(data);
+  const cloud = await getCloudStatus();
+  const answers = buildRuleBasedAnswers(data, { blockers: cloud.blockers, syncReportExists: cloud.syncReport.exists });
 
   return (
     <>

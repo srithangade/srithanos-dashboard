@@ -14,8 +14,6 @@ const protectedPrefixes = [
   "/assistant",
   "/notes",
   "/system",
-  "/cloud",
-  "/manual-steps",
 ];
 
 function isProtectedPath(pathname: string) {
@@ -27,12 +25,17 @@ export async function middleware(request: NextRequest) {
   if (process.env.SRITHANOS_DATA_SOURCE !== "supabase") return NextResponse.next();
 
   const pathname = request.nextUrl.pathname;
-  if (pathname === "/login" || pathname.startsWith("/logout")) return NextResponse.next();
+  if (pathname === "/login" || pathname.startsWith("/logout") || pathname === "/cloud" || pathname.startsWith("/manual-steps")) return NextResponse.next();
   if (!isProtectedPath(pathname)) return NextResponse.next();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return NextResponse.next();
+  if (!url || !anonKey) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/login";
+    redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(redirectUrl);
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, anonKey, {

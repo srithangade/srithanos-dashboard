@@ -14,4 +14,12 @@ describe("rule-based assistant", () => {
     expect(answers.some((answer) => answer.question === "What should I do now?")).toBe(true);
     expect(answers.map((answer) => answer.answer).join(" ")).toContain("Follow up with client");
   });
+
+  it("includes cloud setup blockers when supplied", () => {
+    const answers = buildRuleBasedAnswers(vault([]), { blockers: ["Anon key is missing."], syncReportExists: true });
+    const cloud = answers.find((answer) => answer.question === "What is blocking cloud setup?");
+
+    expect(cloud?.answer).toContain("Anon key is missing.");
+    expect(cloud?.href).toBe("/cloud");
+  });
 });

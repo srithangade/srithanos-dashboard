@@ -52,23 +52,33 @@ export async function getCloudStatus(): Promise<CloudStatus> {
     },
     {
       label: "Supabase URL",
-      level: levelForPresent(env.urlPresent),
-      detail: env.urlPresent ? "Project URL is present in the environment." : "NEXT_PUBLIC_SUPABASE_URL is missing.",
+      level: env.urlValid ? "ready" : levelForPresent(env.urlPresent),
+      detail: env.urlValid ? "Project URL is configured for the confirmed Supabase project." : env.urlPresent ? "NEXT_PUBLIC_SUPABASE_URL is present but malformed." : "NEXT_PUBLIC_SUPABASE_URL is missing.",
     },
     {
       label: "Publishable key",
-      level: levelForPresent(env.anonKeyPresent),
-      detail: env.anonKeyPresent ? "Browser-safe Supabase key is present." : "NEXT_PUBLIC_SUPABASE_ANON_KEY is missing.",
+      level: env.anonKeyValid ? "ready" : levelForPresent(env.anonKeyPresent),
+      detail: env.anonKeyValid ? "Browser-safe Supabase key is present." : env.anonKeyPresent ? "NEXT_PUBLIC_SUPABASE_ANON_KEY is present but malformed." : "NEXT_PUBLIC_SUPABASE_ANON_KEY is missing.",
     },
     {
       label: "Service role key",
-      level: env.serviceRolePresent ? "ready" : "warning",
-      detail: env.serviceRolePresent ? "Server-only sync key is present. Keep it out of the browser and Git." : "SUPABASE_SERVICE_ROLE_KEY is missing. Sync apply cannot run.",
+      level: env.serviceRoleValid ? "ready" : "warning",
+      detail: env.serviceRoleValid ? "Server-only sync key is present. Keep it out of the browser and Git." : env.serviceRolePresent ? "SUPABASE_SERVICE_ROLE_KEY is present but malformed." : "SUPABASE_SERVICE_ROLE_KEY is missing. Sync apply cannot run.",
     },
     {
       label: "Auth user UUID",
-      level: env.userIdPresent ? "ready" : "warning",
-      detail: env.userIdPresent ? "SRITHANOS_SUPABASE_USER_ID is set." : "Set SRITHANOS_SUPABASE_USER_ID before any sync apply.",
+      level: env.userIdValid ? "ready" : "warning",
+      detail: env.userIdValid ? "SRITHANOS_SUPABASE_USER_ID is set." : "Set SRITHANOS_SUPABASE_USER_ID before any sync apply.",
+    },
+    {
+      label: "Schema expected",
+      level: "ready",
+      detail: "Phase 1 applied the SrithanOS schema. Structural checks should still be rerun before any data sync.",
+    },
+    {
+      label: "Vault sync applied",
+      level: "warning",
+      detail: "No vault data has been synced. sync:vault:apply is still blocked until explicit approval.",
     },
     {
       label: "Sync dry run",

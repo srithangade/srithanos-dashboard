@@ -12,6 +12,11 @@ export type RuleAnswer = {
   source?: string;
 };
 
+export type CloudBlockerSummary = {
+  blockers: string[];
+  syncReportExists?: boolean;
+};
+
 function href(note: Note | null | undefined) {
   return note ? `/note/${note.path}` : undefined;
 }
@@ -20,7 +25,7 @@ function source(note: Note | null | undefined) {
   return note ? note.path : undefined;
 }
 
-export function buildRuleBasedAnswers(data: VaultData): RuleAnswer[] {
+export function buildRuleBasedAnswers(data: VaultData, cloud?: CloudBlockerSummary): RuleAnswer[] {
   const next = chooseNextBestAction(data) ?? morningActionPlan(data) ?? latestDaily(data);
   const daily = latestDaily(data);
   const plan = topThree(daily);
@@ -78,6 +83,16 @@ export function buildRuleBasedAnswers(data: VaultData): RuleAnswer[] {
       answer: `${projectCount} active project notes are indexed. Open Builds for VenoxOS and system project work.`,
       href: "/projects",
       source: "projects dashboard",
+    },
+    {
+      question: "What is blocking cloud setup?",
+      answer: cloud?.blockers.length
+        ? `Cloud setup still has ${cloud.blockers.length} blocker(s): ${cloud.blockers.join(" ")}`
+        : cloud?.syncReportExists
+          ? "Cloud setup has no app-detected env blockers. Review RLS behavior test and dry-run report before considering sync apply."
+          : "Run the cloud checks and sync dry-run report before considering sync apply.",
+      href: "/cloud",
+      source: "cloud status",
     },
   ];
 }

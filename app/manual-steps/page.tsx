@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { CheckSquare, KeyRound, UserRoundPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ButtonLink } from "@/components/ui/button";
@@ -29,6 +31,12 @@ const steps = [
 
 export default async function ManualStepsPage() {
   const status = await getCloudStatus();
+  let phase2ManualSteps: string | null = null;
+  try {
+    phase2ManualSteps = await fs.readFile(path.join(process.cwd(), "PHASE_2_MANUAL_STEPS.md"), "utf8");
+  } catch {
+    phase2ManualSteps = null;
+  }
 
   return (
     <>
@@ -36,6 +44,12 @@ export default async function ManualStepsPage() {
       <div className="mb-6 rounded-lg border bg-blue-50 p-4 text-sm leading-6 text-blue-950">
         Connector automation could not create the Auth user or retrieve every key safely. Complete these steps manually before switching to Supabase mode.
       </div>
+      {phase2ManualSteps ? (
+        <Card className="mb-6 border-amber-200 bg-amber-50">
+          <CardHeader><CardTitle>Phase 2 blocker</CardTitle></CardHeader>
+          <CardContent className="whitespace-pre-wrap text-sm leading-6 text-amber-950">{phase2ManualSteps}</CardContent>
+        </Card>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-3">
         {steps.map((step) => {
           const Icon = step.icon;
