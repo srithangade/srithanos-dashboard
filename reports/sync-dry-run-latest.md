@@ -1,0 +1,27 @@
+# SrithanOS Sync Dry Run
+
+Generated: 2026-06-30T20:57:22.949Z
+Mode: dry-run
+
+## Counts
+
+- Notes parsed: 70
+- Notes planned: 70
+- Clients planned: 2
+- Leads planned: 0
+- Projects planned: 2
+- Evidence planned: 1
+- Review notes skipped: 53
+- Quarantine notes skipped: 2
+- Parse errors: 0
+
+## Safety
+
+- Dry run only. No rows were written.
+- Safe to apply: yes
+- No _Quarantine or _Review paths are in the sync plan.
+- Apply blockers: none detected by the dry-run checks.
+
+## Parse Errors
+
+No parse errors found.

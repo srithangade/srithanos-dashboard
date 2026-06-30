@@ -137,9 +137,13 @@ create table if not exists public.audit_logs (
 create index if not exists notes_user_id_idx on public.notes(user_id);
 create index if not exists notes_visible_user_id_idx on public.notes(user_id, is_active, is_quarantined, is_review, file_path);
 create index if not exists clients_user_id_idx on public.clients(user_id);
+create index if not exists clients_note_id_idx on public.clients(note_id);
 create index if not exists leads_user_id_idx on public.leads(user_id);
+create index if not exists leads_note_id_idx on public.leads(note_id);
 create index if not exists projects_user_id_idx on public.projects(user_id);
+create index if not exists projects_note_id_idx on public.projects(note_id);
 create index if not exists evidence_user_id_idx on public.evidence(user_id);
+create index if not exists evidence_note_id_idx on public.evidence(note_id);
 create index if not exists action_approvals_user_id_idx on public.action_approvals(user_id);
 create index if not exists agent_runs_user_id_idx on public.agent_runs(user_id);
 create index if not exists audit_logs_user_id_idx on public.audit_logs(user_id);
@@ -155,6 +159,9 @@ alter table public.agent_runs enable row level security;
 alter table public.audit_logs enable row level security;
 
 grant usage on schema public to authenticated;
+grant usage on schema public to service_role;
+revoke all on schema public from anon;
+
 grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.notes to authenticated;
 grant select, insert, update, delete on public.clients to authenticated;
@@ -165,6 +172,32 @@ grant select, insert, update on public.action_approvals to authenticated;
 grant select, insert, update on public.agent_runs to authenticated;
 grant select, insert on public.audit_logs to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+grant select, insert, update, delete on public.profiles to service_role;
+grant select, insert, update, delete on public.notes to service_role;
+grant select, insert, update, delete on public.clients to service_role;
+grant select, insert, update, delete on public.leads to service_role;
+grant select, insert, update, delete on public.projects to service_role;
+grant select, insert, update, delete on public.evidence to service_role;
+grant select, insert, update on public.action_approvals to service_role;
+grant select, insert, update on public.agent_runs to service_role;
+grant select, insert on public.audit_logs to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+revoke all on public.profiles from anon;
+revoke all on public.notes from anon;
+revoke all on public.clients from anon;
+revoke all on public.leads from anon;
+revoke all on public.projects from anon;
+revoke all on public.evidence from anon;
+revoke all on public.action_approvals from anon;
+revoke all on public.agent_runs from anon;
+revoke all on public.audit_logs from anon;
+revoke usage, select on all sequences in schema public from anon;
+
+alter default privileges for role postgres in schema public revoke select, insert, update, delete on tables from anon;
+alter default privileges for role postgres in schema public revoke execute on functions from anon;
+alter default privileges for role postgres in schema public revoke usage, select on sequences from anon;
 
 create policy "profiles select own rows" on public.profiles for select to authenticated using ((select auth.uid()) = id);
 create policy "profiles insert own rows" on public.profiles for insert to authenticated with check ((select auth.uid()) = id);

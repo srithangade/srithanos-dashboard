@@ -9,11 +9,14 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "supabase:ensure-user": "tsx scripts/ensure-supabase-auth-user.ts",
+    "test:rls": "tsx scripts/test-rls-behavior.ts",
     "sync:vault": "tsx --conditions=react-server scripts/sync-vault-to-supabase.ts",
     "sync:vault:dry": "tsx --conditions=react-server scripts/sync-vault-to-supabase.ts",
     "sync:vault:apply": "tsx --conditions=react-server scripts/sync-vault-to-supabase.ts --apply"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^0.468.0",

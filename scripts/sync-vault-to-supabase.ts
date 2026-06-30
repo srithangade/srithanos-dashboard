@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createSupabaseServiceClient, isSupabaseServiceConfigured } from "@/lib/supabase/server";
-import { getApplyUserIdBlockReason, normalizeSupabaseUserId } from "@/lib/supabase/syncSafety";
+import { getApplyUserIdBlockReason, getUnsafeSyncPlanBlockReason, normalizeSupabaseUserId, unsafeSyncPlanPaths } from "@/lib/supabase/syncSafety";
 import { clients, leads, projects, proof } from "@/lib/vault/queries";
 import { readVault } from "@/lib/vault/readVault";
 import type { Note } from "@/lib/vault/types";
@@ -22,6 +22,17 @@ type UpsertClient = {
   from: (table: string) => {
     upsert: (rows: Record<string, unknown>[]) => Promise<{ error: { message: string } | null }>;
   };
+};
+
+type SyncReport = {
+  apply: boolean;
+  generatedAt: string;
+  counts: SyncCounts;
+  parseErrors: Array<{ path: string; message: string }>;
+  unsafePlanPaths: string[];
+  safeToApply: boolean;
+  applyBlockers: string[];
+  envWarnings: string[];
 };
 
 function loadEnvFile(filePath: string) {
@@ -159,6 +170,45 @@ async function upsert(table: string, rows: Record<string, unknown>[], apply: boo
   if (error) throw error;
 }
 
+function writeDryRunReport(report: SyncReport) {
+  const reportsDir = path.join(process.cwd(), "reports");
+  fs.mkdirSync(reportsDir, { recursive: true });
+  const target = path.join(reportsDir, "sync-dry-run-latest.md");
+  const lines = [
+    "# SrithanOS Sync Dry Run",
+    "",
+    `Generated: ${report.generatedAt}`,
+    `Mode: ${report.apply ? "apply" : "dry-run"}`,
+    "",
+    "## Counts",
+    "",
+    `- Notes parsed: ${report.counts.totalParsed}`,
+    `- Notes planned: ${report.counts.notesUpserted}`,
+    `- Clients planned: ${report.counts.clientsUpserted}`,
+    `- Leads planned: ${report.counts.leadsUpserted}`,
+    `- Projects planned: ${report.counts.projectsUpserted}`,
+    `- Evidence planned: ${report.counts.evidenceUpserted}`,
+    `- Review notes skipped: ${report.counts.skippedReview}`,
+    `- Quarantine notes skipped: ${report.counts.skippedQuarantine}`,
+    `- Parse errors: ${report.counts.errors}`,
+    "",
+    "## Safety",
+    "",
+    report.apply ? "- Apply mode was requested." : "- Dry run only. No rows were written.",
+    `- Safe to apply: ${report.safeToApply ? "yes" : "no"}`,
+    report.unsafePlanPaths.length ? `- Unsafe paths in plan: ${report.unsafePlanPaths.join(", ")}` : "- No _Quarantine or _Review paths are in the sync plan.",
+    report.applyBlockers.length ? `- Apply blockers: ${report.applyBlockers.join(" ; ")}` : "- Apply blockers: none detected by the dry-run checks.",
+    ...report.envWarnings.map((warning) => `- ${warning}`),
+    "",
+    "## Parse Errors",
+    "",
+    report.parseErrors.length ? report.parseErrors.map((error) => `- ${error.path}: ${error.message}`).join("\n") : "No parse errors found.",
+    "",
+  ];
+  fs.writeFileSync(target, lines.join("\n"), "utf8");
+  return target;
+}
+
 async function main() {
   loadLocalEnv();
   const apply = process.argv.includes("--apply");
@@ -169,11 +219,11 @@ async function main() {
     process.exit(0);
   }
 
-  if (!isSupabaseServiceConfigured()) {
+  if (apply && !isSupabaseServiceConfigured()) {
     console.log("Supabase sync is not configured.");
     console.log("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.");
-    console.log(apply ? "Apply exited without writing." : "Dry run exited without writing.");
-    process.exit(0);
+    console.log("Apply exited without writing.");
+    process.exit(1);
   }
 
   const applyBlockReason = getApplyUserIdBlockReason(apply, userId);
@@ -188,14 +238,26 @@ async function main() {
   const realLeads = leads(data);
   const realProjects = projects(data);
   const realEvidence = proof(data);
+  const noteRows = data.notes.map((item) => noteRow(item, userId));
+  const clientRows = realClients.map((item) => clientRow(item, userId));
+  const leadRows = realLeads.map((item) => leadRow(item, userId));
+  const projectRows = realProjects.map((item) => projectRow(item, userId));
+  const evidenceRows = realEvidence.map((item) => evidenceRow(item, userId));
+  const plannedPaths = noteRows.map((row) => String(row.file_path ?? ""));
+  const unsafePaths = unsafeSyncPlanPaths(plannedPaths);
+  const unsafeBlockReason = getUnsafeSyncPlanBlockReason(apply, plannedPaths);
+  if (unsafeBlockReason) {
+    console.log(unsafeBlockReason);
+    process.exit(1);
+  }
 
   const counts: SyncCounts = {
     totalParsed: data.notes.length,
-    notesUpserted: data.notes.length,
-    clientsUpserted: realClients.length,
-    leadsUpserted: realLeads.length,
-    projectsUpserted: realProjects.length,
-    evidenceUpserted: realEvidence.length,
+    notesUpserted: noteRows.length,
+    clientsUpserted: clientRows.length,
+    leadsUpserted: leadRows.length,
+    projectsUpserted: projectRows.length,
+    evidenceUpserted: evidenceRows.length,
     skippedQuarantine: data.quarantineCount,
     skippedReview: data.reviewCount,
     errors: data.parseErrors.length,
@@ -203,18 +265,40 @@ async function main() {
 
   console.log(apply ? "Applying Supabase sync." : "Dry run only. Pass --apply to upsert.");
   console.table(counts);
+  if (!apply && !isSupabaseServiceConfigured()) {
+    console.log("Supabase service env is missing. That is allowed for dry-run, but apply would be blocked.");
+  }
 
   if (data.parseErrors.length) {
     console.log("Parse errors:");
     for (const error of data.parseErrors) console.log(`- ${error.path}: ${error.message}`);
   }
 
-  await upsert("notes", data.notes.map((item) => noteRow(item, userId)), apply);
-  await upsert("clients", realClients.map((item) => clientRow(item, userId)), apply);
-  await upsert("leads", realLeads.map((item) => leadRow(item, userId)), apply);
-  await upsert("projects", realProjects.map((item) => projectRow(item, userId)), apply);
-  await upsert("evidence", realEvidence.map((item) => evidenceRow(item, userId)), apply);
+  const applyBlockers = [
+    !userId ? "SRITHANOS_SUPABASE_USER_ID is missing" : null,
+    !isSupabaseServiceConfigured() ? "Supabase service env is missing" : null,
+    unsafePaths.length ? "_Quarantine or _Review paths are in the plan" : null,
+    data.parseErrors.length ? "Markdown parse errors exist" : null,
+  ].filter((item): item is string => Boolean(item));
 
+  const reportPath = writeDryRunReport({
+    apply,
+    generatedAt: new Date().toISOString(),
+    counts,
+    parseErrors: data.parseErrors.map((error) => ({ path: error.path, message: error.message })),
+    unsafePlanPaths: unsafePaths,
+    safeToApply: applyBlockers.length === 0,
+    applyBlockers,
+    envWarnings: !isSupabaseServiceConfigured() ? ["Supabase service env is missing. Apply mode would be blocked."] : [],
+  });
+
+  await upsert("notes", noteRows, apply);
+  await upsert("clients", clientRows, apply);
+  await upsert("leads", leadRows, apply);
+  await upsert("projects", projectRows, apply);
+  await upsert("evidence", evidenceRows, apply);
+
+  console.log(`Sync report written to ${reportPath}`);
   console.log(apply ? "Sync complete." : "Dry run complete. No rows were written.");
 }
 

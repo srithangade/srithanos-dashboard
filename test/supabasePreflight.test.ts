@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { supabaseSource } from "@/lib/data/supabaseSource";
-import { getApplyUserIdBlockReason, normalizeSupabaseUserId } from "@/lib/supabase/syncSafety";
+import { getApplyUserIdBlockReason, getUnsafeSyncPlanBlockReason, normalizeSupabaseUserId, unsafeSyncPlanPaths } from "@/lib/supabase/syncSafety";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -12,6 +12,13 @@ describe("Supabase preflight safety", () => {
     expect(normalizeSupabaseUserId("")).toBeNull();
     expect(getApplyUserIdBlockReason(true, null)).toContain("SRITHANOS_SUPABASE_USER_ID");
     expect(getApplyUserIdBlockReason(false, null)).toBeNull();
+  });
+
+  it("blocks apply plans that include review or quarantine paths", () => {
+    const paths = ["00 Home/Home.md", "_Review/Needs Human.md", "_Quarantine/Unsafe.md"];
+    expect(unsafeSyncPlanPaths(paths)).toEqual(["_Review/Needs Human.md", "_Quarantine/Unsafe.md"]);
+    expect(getUnsafeSyncPlanBlockReason(true, paths)).toContain("unsafe review/quarantine");
+    expect(getUnsafeSyncPlanBlockReason(false, paths)).toBeNull();
   });
 
   it("returns setup state when Supabase env vars are missing", async () => {
