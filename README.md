@@ -155,5 +155,7 @@ See:
 - `docs/GITHUB_SETUP.md`
 - `docs/SUPABASE_SETUP.md`
 - `docs/SUPABASE_SCHEMA_REVIEW.md`
+- `docs/SUPABASE_AUTH_RLS_VERIFICATION.md`
+- `docs/NEXT_MANUAL_STEPS.md`
 - `docs/AGENTIC_OS_PLAN.md`
 - `docs/APPROVAL_SYSTEM.md`
