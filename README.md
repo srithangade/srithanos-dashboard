@@ -1,35 +1,33 @@
 # SrithanOS Dashboard
 
+[![Dashboard checks](https://github.com/srithangade/srithanos-dashboard/actions/workflows/checks.yml/badge.svg)](https://github.com/srithangade/srithanos-dashboard/actions/workflows/checks.yml)
+
 A local-first, read-only dashboard for a structured Obsidian vault. It parses Markdown frontmatter, surfaces projects and follow-ups, and links each item back to its source note.
 
 **Stack** · Next.js 15, React 19, TypeScript, gray-matter, Vitest
 
-## Run locally
+![SrithanOS Today view showing a daily plan and next actions from the bundled synthetic vault](docs/images/srithanos-demo.png)
 
-Use Node.js 22.12 or newer. Install dependencies with `npm ci`, then copy `.env.example` to `.env.local` and set these values.
+## Try the demo
 
-```dotenv
-SRITHANOS_DATA_SOURCE="local-vault"
-OBSIDIAN_VAULT_PATH="/absolute/path/to/demo-vault"
-OBSIDIAN_VAULT_NAME="Demo Vault"
+Use Node.js 22.12 or newer.
+
+```sh
+npm ci
+npm run demo
 ```
 
-For a clean demo, create a temporary folder with `00 Home`, `01 Daily`, `02 Projects`, and `03 Clients` subfolders. Add `02 Projects/Demo.md` with this content.
+Open [localhost:3000](http://localhost:3000). The demo uses the bundled [synthetic vault](examples/demo-vault) and needs no account, credentials, or Obsidian installation.
 
-```markdown
----
-type: project
-status: active
-priority: high
-next_action: Review the demo project
----
+- [Today](http://localhost:3000/today) shows the daily plan and current work.
+- [Things To Do](http://localhost:3000/actions) ranks high-priority tasks. Open **Trail Index** to see its parsed note and metadata.
+- [Clients](http://localhost:3000/clients) shows the sample field guide review.
 
-# Demo project
+## Use your own vault
 
-A synthetic note for trying the dashboard locally.
-```
+Copy `.env.example` to `.env.local`, set `OBSIDIAN_VAULT_PATH` to your vault's absolute path, and run `npm run dev`. The dashboard looks for at least four of the folders `00 Home`, `01 Daily`, `02 Projects`, `03 Clients`, `04 Leads`, and `05 College`.
 
-Point `OBSIDIAN_VAULT_PATH` to the folder and run `npm run dev`. Open [localhost:3000](http://localhost:3000), then visit Projects to see the note. If you use Obsidian deep links, set `OBSIDIAN_VAULT_NAME` to the name registered in Obsidian.
+Set `OBSIDIAN_VAULT_NAME` to the name registered in Obsidian to enable links to source notes.
 
 ## How it works
 

@@ -45,10 +45,6 @@ const EXCLUDE_PARTS = new Set([
   "coverage",
 ]);
 
-function shouldSkip(fullPath: string) {
-  return fullPath.split(/[\\/]/).some((part) => EXCLUDE_PARTS.has(part));
-}
-
 async function existsDirectory(candidate: string) {
   try {
     return (await fs.stat(candidate)).isDirectory();
@@ -61,15 +57,16 @@ async function walk(root: string, current: string, files: string[], skipped: str
   const entries = await fs.readdir(current, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(current, entry.name);
+    const isExcluded = EXCLUDE_PARTS.has(entry.name);
     if (entry.isDirectory()) {
-      if (shouldSkip(fullPath)) {
+      if (isExcluded) {
         skipped.push(path.relative(root, fullPath).split(path.sep).join("/"));
         continue;
       }
       await walk(root, fullPath, files, skipped);
       continue;
     }
-    if (entry.isFile() && entry.name.toLowerCase().endsWith(".md") && !shouldSkip(fullPath)) {
+    if (entry.isFile() && entry.name.toLowerCase().endsWith(".md") && !isExcluded) {
       files.push(fullPath);
     }
   }
