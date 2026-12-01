@@ -29,6 +29,14 @@ Copy `.env.example` to `.env.local`, set `OBSIDIAN_VAULT_PATH` to your vault's a
 
 Set `OBSIDIAN_VAULT_NAME` to the name registered in Obsidian to enable links to source notes.
 
+## Design choices
+
+**Read-only by design.** Obsidian stays the source of truth. The dashboard reads note frontmatter to rank next actions and links back to the original note for edits. That keeps updates in one place.
+
+**A local demo with sample data.** `npm run demo` starts a server on localhost with a bundled synthetic vault. Reviewers can try the project, action, and note views with the same sample data, without an account or access to my vault.
+
+**Project scope.** SrithanOS is built around how I track projects and follow-ups in Obsidian. Codex assisted with the bundled demo and cross-platform note path fixes.
+
 ## How it works
 
 - [`lib/vault`](lib/vault) reads vault files, parses frontmatter, classifies notes, and ranks next actions.
