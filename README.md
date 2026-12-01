@@ -1,165 +1,51 @@
 # SrithanOS Dashboard
 
-Friendly, read-only personal OS dashboard for Srithan's Obsidian vault.
+A local-first, read-only dashboard for a structured Obsidian vault. It parses Markdown frontmatter, surfaces projects and follow-ups, and links each item back to its source note.
 
-The current stable mode is local vault mode. Cloud/Supabase mode is being prepared behind a feature flag and is not public-deploy safe yet.
+**Stack** · Next.js 15, React 19, TypeScript, gray-matter, Vitest
 
-## Safety rules
+## Run locally
 
-- Obsidian remains the source of truth in local mode.
-- The app does not write to markdown.
-- The app does not send email.
-- The app does not book calendar events.
-- The app does not call AI models.
-- The app does not restore quarantined notes.
-- Do not deploy publicly until auth, RLS, and hosted data access are ready.
+Use Node.js 22.12 or newer. Install dependencies with `npm ci`, then copy `.env.example` to `.env.local` and set these values.
 
-## Local mode
-
-Use local mode for the current dashboard.
-
-`.env.local`:
-
-```env
+```dotenv
 SRITHANOS_DATA_SOURCE="local-vault"
-OBSIDIAN_VAULT_PATH="C:/Users/srith/OneDrive/Srithan's vault/Srithan's vault"
-OBSIDIAN_VAULT_NAME="Set this to your real Obsidian vault name"
-NEXT_PUBLIC_SUPABASE_URL=""
-NEXT_PUBLIC_SUPABASE_ANON_KEY=""
-SUPABASE_SERVICE_ROLE_KEY=""
+OBSIDIAN_VAULT_PATH="/absolute/path/to/demo-vault"
+OBSIDIAN_VAULT_NAME="Demo Vault"
 ```
 
-`OBSIDIAN_VAULT_NAME` must match the real Obsidian vault name because it is used in `obsidian://open?vault=<vaultName>&file=<relativePath>` links.
+For a clean demo, create a temporary folder with `00 Home`, `01 Daily`, `02 Projects`, and `03 Clients` subfolders. Add `02 Projects/Demo.md` with this content.
 
-Run:
+```markdown
+---
+type: project
+status: active
+priority: high
+next_action: Review the demo project
+---
 
-```powershell
-npm install
-npm run dev
+# Demo project
+
+A synthetic note for trying the dashboard locally.
 ```
 
-Open `http://127.0.0.1:3000`.
+Point `OBSIDIAN_VAULT_PATH` to the folder and run `npm run dev`. Open [localhost:3000](http://localhost:3000), then visit Projects to see the note. If you use Obsidian deep links, set `OBSIDIAN_VAULT_NAME` to the name registered in Obsidian.
 
-## Cloud mode
+## How it works
 
-Cloud mode is experimental.
+- [`lib/vault`](lib/vault) reads vault files, parses frontmatter, classifies notes, and ranks next actions.
+- [`lib/data`](lib/data) provides the interface used by the dashboard and implementations for local files and Supabase.
+- [`app`](app) renders separate views for projects, actions, and notes.
+- [`test`](test) covers parsing, classification, action ranking, Obsidian links, and file path handling.
 
-```env
-SRITHANOS_DATA_SOURCE="supabase"
-NEXT_PUBLIC_SUPABASE_URL=""
-NEXT_PUBLIC_SUPABASE_ANON_KEY=""
-SUPABASE_SERVICE_ROLE_KEY=""
-```
+## Checks
 
-If Supabase env vars are missing, the app shows setup state instead of crashing.
-
-Do not use cloud mode publicly until:
-
-- Supabase schema is applied
-- Supabase Auth works
-- RLS policies are tested
-- the app is private
-- service role key is server-only
-- no local filesystem dependency remains in hosted mode
-
-## Tests
-
-Run once:
-
-```powershell
-npm run test
-```
-
-Watch mode:
-
-```powershell
-npm run test:watch
-```
-
-Full local QA:
-
-```powershell
+```sh
 npm run lint
-npm run test
+npm test
 npm run build
 ```
 
-## Supabase schema
+## Experimental cloud mode
 
-Schema file:
-
-```text
-supabase/schema.sql
-```
-
-Apply it in the Supabase SQL editor or with the Supabase CLI after creating a private project.
-
-Review RLS before public deployment.
-
-## Vault sync
-
-Dry run:
-
-```powershell
-npm run sync:vault:dry
-```
-
-Apply:
-
-```powershell
-npm run sync:vault:apply
-```
-
-Dry run is the default and writes nothing. The sync script requires:
-
-- `OBSIDIAN_VAULT_PATH`
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-It skips quarantine, review, backups, Codex reports, archive folders, and template examples.
-
-## Routes
-
-- `/` Home
-- `/today`
-- `/actions`
-- `/clients`
-- `/leads`
-- `/outreach`
-- `/projects`
-- `/college`
-- `/proof`
-- `/assistant`
-- `/assistant/approvals`
-- `/login`
-- `/notes`
-- `/note/[...path]`
-- `/system`
-
-## Current limitations
-
-- no real login yet
-- no public hosted deployment yet
-- no Gmail
-- no Calendar
-- no AI calls
-- no editing
-- no automatic sync
-- no agent execution
-
-See:
-
-- `docs/CLOUD_PLAN.md`
-- `docs/AUTH_PLAN.md`
-- `docs/HOSTING_CHECKLIST.md`
-- `docs/ENV_SETUP.md`
-- `docs/GITHUB_SETUP.md`
-- `docs/SUPABASE_SETUP.md`
-- `docs/SUPABASE_SCHEMA_REVIEW.md`
-- `docs/SUPABASE_AUTH_RLS_VERIFICATION.md`
-- `docs/SUPABASE_AUTH_USER_CHECKLIST.md`
-- `docs/SCHEMA_APPLY_RUNBOOK.md`
-- `docs/RLS_TEST_PLAN.md`
-- `docs/NEXT_MANUAL_STEPS.md`
-- `docs/AGENTIC_OS_PLAN.md`
-- `docs/APPROVAL_SYSTEM.md`
+Local vault mode is the supported demo. The Supabase data source, schema, auth setup, and vault sync are experimental. Review the [hosting checklist](docs/HOSTING_CHECKLIST.md) and [auth and row-level security verification](docs/SUPABASE_AUTH_RLS_VERIFICATION.md) before deploying. Vault sync defaults to a dry run with `npm run sync:vault:dry`.

@@ -12,7 +12,8 @@ export function resolveSafeNotePath(vaultRootInput: string, requestedPath: strin
   if (
     requestedPath.includes("..") ||
     requestedPath.includes("\\") ||
-    path.isAbsolute(requestedPath) ||
+    path.posix.isAbsolute(requestedPath) ||
+    path.win32.isAbsolute(requestedPath) ||
     !requestedPath.toLowerCase().endsWith(".md")
   ) {
     return { ok: false, reason: "Unsafe note path blocked." };
